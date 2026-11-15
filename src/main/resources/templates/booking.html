@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>จองคิวออนไลน์ - หมอพรออนไลน์</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #f4f7f6; margin: 0; color: #222; }
+        .header { background-color: #00563B; color: #FFD700; padding: 22px 16px; text-align: center; border-bottom: 5px solid #FFD700; }
+        .header h1 { margin: 0; font-size: 1.5em; }
+        .header p { margin: 6px 0 0; color: #e6f4ea; font-size: 0.95em; }
+        .container { max-width: 480px; margin: 0 auto; padding: 16px; }
+        .card { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin-bottom: 16px; }
+        .waiting { text-align: center; color: #00563B; font-weight: bold; }
+        .waiting span { font-size: 1.6em; display: block; }
+        label { display: block; margin: 14px 0 6px; color: #00563B; font-weight: bold; }
+        input, textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; font-family: inherit; }
+        textarea { resize: vertical; min-height: 80px; }
+        .hint { color: #777; font-size: 0.85em; margin-top: 4px; }
+        .btn { width: 100%; padding: 14px; border: none; border-radius: 6px; font-size: 17px; font-weight: bold; cursor: pointer; margin-top: 20px; }
+        .btn-primary { background: #00563B; color: white; }
+        .btn-primary:hover { background: #00422c; }
+        .btn-secondary { background: #FFD700; color: #00563B; }
+        .errors { background: #fdecea; color: #a12622; border-left: 5px solid #dc3545; padding: 12px 16px; border-radius: 4px; margin-bottom: 16px; }
+        .errors ul { margin: 0; padding-left: 18px; }
+        details summary { cursor: pointer; color: #00563B; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📱 จองคิวออนไลน์</h1>
+        <p>หมอพรออนไลน์ · รับคิวตรวจของวันนี้ล่วงหน้าก่อนเดินทาง</p>
+    </div>
+
+    <div class="container">
+        <div class="card waiting">
+            ขณะนี้มีผู้ป่วยรอคัดกรอง
+            <span th:text="${waitingCount} + ' คน'">3 คน</span>
+        </div>
+
+        <div class="errors" th:if="${errors}">
+            <ul><li th:each="e : ${errors}" th:text="${e}">ข้อผิดพลาด</li></ul>
+        </div>
+        <div class="errors" th:if="${param.notfound}">ไม่พบคิวจากลิงก์นี้ กรุณาจองใหม่หรือค้นหาคิวด้านล่าง</div>
+
+        <form class="card" th:action="@{/booking}" method="post">
+            <label for="idCardNumber">เลขบัตรประชาชน</label>
+            <input id="idCardNumber" name="idCardNumber" th:value="${patient.idCardNumber}"
+                   inputmode="numeric" pattern="\d{13}" maxlength="13" required placeholder="13 หลัก">
+
+            <label for="firstName">ชื่อ</label>
+            <input id="firstName" name="firstName" th:value="${patient.firstName}" required>
+
+            <label for="lastName">นามสกุล</label>
+            <input id="lastName" name="lastName" th:value="${patient.lastName}" required>
+
+            <label for="phoneNumber">เบอร์โทรศัพท์</label>
+            <input id="phoneNumber" name="phoneNumber" th:value="${patient.phoneNumber}" type="tel"
+                   inputmode="numeric" pattern="0\d{9}" maxlength="10" required placeholder="0812345678">
+            <div class="hint">ใช้ค้นหาคิวของคุณอีกครั้ง หากปิดหน้าสถานะคิวไป</div>
+
+            <label for="symptomNote">อาการเบื้องต้น (ไม่บังคับ)</label>
+            <textarea id="symptomNote" name="symptomNote" maxlength="500" th:text="${symptomNote}"
+                      placeholder="เช่น มีไข้ ไอ เจ็บคอ มา 2 วัน"></textarea>
+
+            <button type="submit" class="btn btn-primary">จองคิว</button>
+            <div class="hint" style="text-align: center; margin-top: 10px;">เมื่อมาถึง กรุณาแสดงบัตรประชาชนที่จุดคัดกรอง</div>
+        </form>
+
+        <!-- ค้นหาคิวเดิม กรณีปิดหน้าสถานะไปแล้ว -->
+        <div class="card">
+            <details th:open="${findError != null}">
+                <summary>🔍 จองไว้แล้ว? ดูสถานะคิวของฉัน</summary>
+                <div class="errors" th:if="${findError}" th:text="${findError}" style="margin-top: 12px;">ไม่พบคิว</div>
+                <form th:action="@{/booking/find}" method="post">
+                    <label for="findId">เลขบัตรประชาชน</label>
+                    <input id="findId" name="idCardNumber" inputmode="numeric" pattern="\d{13}" maxlength="13" required>
+                    <label for="findPhone">เบอร์โทรศัพท์ที่ใช้จอง</label>
+                    <input id="findPhone" name="phoneNumber" type="tel" inputmode="numeric" pattern="0\d{9}" maxlength="10" required>
+                    <button type="submit" class="btn btn-secondary">ดูสถานะคิว</button>
+                </form>
+            </details>
+        </div>
+    </div>
+</body>
+</html>

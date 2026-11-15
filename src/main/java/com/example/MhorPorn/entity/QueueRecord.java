@@ -4,7 +4,11 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Entity
 @Table(name = "queue_records")
@@ -20,7 +24,8 @@ public class QueueRecord {
     private String queueNumber; // หมายเลขคิวที่จะแสดงบนหน้าจอ เช่น A001, B012
 
     @Enumerated(EnumType.STRING) // บันทึกค่า Enum เป็นตัวอักษรลง Database
-    @Column(name = "status", nullable = false)
+    @JdbcTypeCode(SqlTypes.VARCHAR) // เก็บเป็น VARCHAR ไม่ใช่ ENUM ของ MySQL เพิ่มสถานะใหม่ได้โดยไม่ต้องแก้ตาราง
+    @Column(name = "status", nullable = false, length = 30)
     private QueueStatus status; // สถานะของคิว (ดึงมาจากไฟล์ QueueStatus ที่เราเพิ่งสร้าง)
 
     // การเชื่อมความสัมพันธ์ (Relationship)
@@ -35,6 +40,23 @@ public class QueueRecord {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt; // เวลาที่มีการเปลี่ยนสถานะล่าสุด
 
+    // --- ระบบจองคิวผ่านแอป ---
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "booking_channel", length = 10)
+    private BookingChannel bookingChannel; // ช่องทางรับคิว (null = ข้อมูลเก่าก่อนมีระบบจอง ถือว่า WALK_IN)
+
+    @Column(name = "checked_in_at")
+    private LocalDateTime checkedInAt; // เวลาที่ผู้ป่วยมาถึงโรงพยาบาลจริง (คิวจองออนไลน์จะว่างจนกว่าพยาบาลกดยืนยัน)
+
+    @Column(name = "symptom_note", columnDefinition = "TEXT")
+    private String symptomNote; // อาการเบื้องต้นที่ผู้ป่วยกรอกตอนจอง
+
+    // รหัสลับสำหรับเปิดหน้าสถานะคิวของผู้ป่วย (ใช้แทน id เพื่อไม่ให้เดาลิงก์ของคนอื่นได้)
+    @JsonIgnore // ห้ามส่งออกไปทาง API สาธารณะ
+    @Column(name = "access_token", length = 36, unique = true)
+    private String accessToken;
+
     // ฟังก์ชันทำงานอัตโนมัติก่อนบันทึกคิวใหม่ลงฐานข้อมูล
     @PrePersist
     protected void onCreate() {
@@ -43,6 +65,59 @@ public class QueueRecord {
         if (this.status == null) {
             this.status = QueueStatus.WAITING_TRIAGE; // เซ็ตสถานะเริ่มต้นให้เป็น "รอคัดกรอง" อัตโนมัติ
         }
+        if (this.bookingChannel == null) {
+            this.bookingChannel = BookingChannel.WALK_IN;
+        }
+        if (this.accessToken == null) {
+            this.accessToken = UUID.randomUUID().toString();
+        }
+    }
+
+    // คิวจองออนไลน์ที่ผู้ป่วยยังเดินทางมาไม่ถึง (คิวที่ถูกยกเลิกแล้วไม่นับ)
+    public boolean isAwaitingArrival() {
+        return bookingChannel == BookingChannel.ONLINE && checkedInAt == null
+                && status == QueueStatus.WAITING_TRIAGE;
+    }
+
+    public boolean isOnlineBooking() {
+        return bookingChannel == BookingChannel.ONLINE;
+    }
+
+    // เวลาที่ใช้เรียงลำดับคิวรอคัดกรอง: นับจากเวลาที่มาถึงจริง (ข้อมูลเก่าที่ไม่มีเวลามาถึง ใช้เวลาออกคิวแทน)
+    public LocalDateTime getArrivalTime() {
+        return checkedInAt != null ? checkedInAt : createdAt;
+    }
+
+    public BookingChannel getBookingChannel() {
+        return bookingChannel;
+    }
+
+    public void setBookingChannel(BookingChannel bookingChannel) {
+        this.bookingChannel = bookingChannel;
+    }
+
+    public LocalDateTime getCheckedInAt() {
+        return checkedInAt;
+    }
+
+    public void setCheckedInAt(LocalDateTime checkedInAt) {
+        this.checkedInAt = checkedInAt;
+    }
+
+    public String getSymptomNote() {
+        return symptomNote;
+    }
+
+    public void setSymptomNote(String symptomNote) {
+        this.symptomNote = symptomNote;
+    }
+
+    public String getAccessToken() {
+        return accessToken;
+    }
+
+    public void setAccessToken(String accessToken) {
+        this.accessToken = accessToken;
     }
 
     // ฟังก์ชันทำงานอัตโนมัติเมื่อมีการแก้ไขสถานะคิว

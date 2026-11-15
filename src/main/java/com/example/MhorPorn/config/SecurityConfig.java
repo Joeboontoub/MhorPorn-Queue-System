@@ -25,10 +25,11 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/**").permitAll() 
                 
                 .requestMatchers("/tv").permitAll()
+                .requestMatchers("/booking", "/booking/**").permitAll() // หน้าจองคิวของผู้ป่วย (ไม่ต้องล็อกอิน)
                 .requestMatchers("/ws-queue/**").permitAll()
                 .requestMatchers("/admin").hasRole("ADMIN")
-                .requestMatchers("/doctor", "/examine/**").hasRole("DOCTOR")
-                .requestMatchers("/", "/register", "/triage/**").hasRole("NURSE")
+                .requestMatchers("/doctor", "/examine/**", "/finish/**").hasRole("DOCTOR")
+                .requestMatchers("/", "/register", "/triage/**", "/checkin/**", "/cancel/**").hasRole("NURSE")
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form

@@ -33,11 +33,41 @@ public class QueueController {
     @Autowired
     private com.example.MhorPorn.repository.TriageRecordRepository triageRepository;
 
+    @org.springframework.beans.factory.annotation.Value("${mhorporn.alert-threshold:5}")
+    private int alertThreshold;
+
     @GetMapping("/")
     public String showDashboard(Model model) {
         List<QueueRecord> waitingQueues = queueService.getWaitingTriageQueues();
         model.addAttribute("queues", waitingQueues);
+        List<QueueRecord> bookings = queueService.getPendingOnlineBookings(); // คิวที่จองผ่านแอป รอผู้ป่วยมาถึง
+        model.addAttribute("bookings", bookings);
+        // จำนวนคิวก่อนหน้าของแต่ละคนที่ยังอยู่บ้าน ให้พยาบาลรู้ว่าใครควรมาถึงแล้ว
+        java.util.Map<Long, Integer> bookingAhead = new java.util.HashMap<>();
+        bookings.forEach(b -> bookingAhead.put(b.getId(), queueService.countQueuesAhead(b)));
+        model.addAttribute("bookingAhead", bookingAhead);
+        model.addAttribute("alertThreshold", alertThreshold);
         return "dashboard";
+    }
+
+    // พยาบาลยืนยันว่าผู้ป่วยที่จองผ่านแอปมาถึงแล้ว
+    @PostMapping("/checkin/{id}")
+    public String checkInBooking(@PathVariable("id") Long id, org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
+        QueueRecord queue = queueService.checkIn(id);
+        messagingTemplate.convertAndSend("/topic/queue-updates", "UPDATE");
+        redirectAttributes.addFlashAttribute("successMsg", "✅ ยืนยันผู้ป่วยคิว " + queue.getQueueNumber() + " มาถึงแล้ว เข้าคิวรอคัดกรอง");
+        return "redirect:/";
+    }
+
+    // พยาบาลยกเลิกคิว (เช่น ผู้ป่วยจองแล้วไม่มา)
+    @PostMapping("/cancel/{id}")
+    public String cancelQueue(@PathVariable("id") Long id, org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
+        QueueRecord queue = queueRepository.findById(id).orElseThrow();
+        if (queueService.cancel(queue)) {
+            messagingTemplate.convertAndSend("/topic/queue-updates", "UPDATE");
+            redirectAttributes.addFlashAttribute("successMsg", "ยกเลิกคิว " + queue.getQueueNumber() + " แล้ว");
+        }
+        return "redirect:/";
     }
 
     @GetMapping("/register")
@@ -49,8 +79,15 @@ public class QueueController {
     @PostMapping("/register")
     public String registerPatient(@ModelAttribute Patient patient, org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
         Patient savedPatient = patientService.registerPatient(patient);
-        queueService.generateQueue(savedPatient);
-        redirectAttributes.addFlashAttribute("successMsg", "✅ ลงทะเบียนผู้ป่วยและออกหมายเลขคิวสำเร็จ!");
+        var bookedToday = queueService.findActiveQueueToday(savedPatient);
+        if (bookedToday.isPresent()) {
+            // ผู้ป่วยมีคิวของวันนี้อยู่แล้ว (เช่น จองผ่านแอปมา) ใช้คิวเดิมและยืนยันว่ามาถึง ไม่ออกคิวซ้ำ
+            QueueRecord queue = queueService.checkIn(bookedToday.get().getId());
+            redirectAttributes.addFlashAttribute("successMsg", "✅ ผู้ป่วยมีคิวของวันนี้อยู่แล้ว (" + queue.getQueueNumber() + ") ยืนยันมาถึงเรียบร้อย");
+        } else {
+            queueService.generateQueue(savedPatient);
+            redirectAttributes.addFlashAttribute("successMsg", "✅ ลงทะเบียนผู้ป่วยและออกหมายเลขคิวสำเร็จ!");
+        }
         messagingTemplate.convertAndSend("/topic/queue-updates", "UPDATE");
         return "redirect:/";
     }
@@ -95,20 +132,37 @@ public class QueueController {
 
     // เมื่อแพทย์กดปุ่ม "ตรวจเสร็จสิ้น/รับยา"
     @PostMapping("/examine/{id}")
+    public String startExamination(@PathVariable("id") Long id, org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
+        // เปลี่ยนสถานะคิวที่ถูกเรียกให้เป็น "กำลังตรวจในห้อง"
+        QueueRecord queue = queueRepository.findById(id).orElseThrow();
+        queue.setStatus(com.example.MhorPorn.entity.QueueStatus.IN_EXAMINATION);
+        queueRepository.save(queue);
+        
+        // ส่งสัญญาณ WebSocket อัปเดตหน้าจอ TV และมือถือทันที
+        messagingTemplate.convertAndSend("/topic/queue-updates", "UPDATE");
+        
+        redirectAttributes.addFlashAttribute("successMsg", "✅ เรียกคิว " + queue.getQueueNumber() + " เข้าห้องตรวจเรียบร้อยแล้ว");
+        return "redirect:/doctor"; 
+    }
+
+    // เพิ่มฟังก์ชันกด "ตรวจเสร็จสิ้น" สำหรับหมอเมื่อตรวจคนไข้คนนั้นเสร็จแล้ว
+    @PostMapping("/finish/{id}")
     public String finishExamination(@PathVariable("id") Long id, org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
         QueueRecord queue = queueRepository.findById(id).orElseThrow();
         queue.setStatus(com.example.MhorPorn.entity.QueueStatus.COMPLETED);
         queueRepository.save(queue);
-        redirectAttributes.addFlashAttribute("successMsg", "✅ ตรวจผู้ป่วยเสร็จสิ้น เรียบร้อยแล้ว!");
+        
         messagingTemplate.convertAndSend("/topic/queue-updates", "UPDATE");
+        
+        redirectAttributes.addFlashAttribute("successMsg", "✅ ตรวจคิว " + queue.getQueueNumber() + " เสร็จสิ้น");
         return "redirect:/doctor"; 
     }
  // --- ส่วนหน้าจอ TV สาธารณะ ---
     @GetMapping("/tv")
     public String showTvDisplay(Model model) {
-        // ส่งคิวทั้งหมดไปแสดงผลบนทีวี แบ่งเป็น 2 ช่อง
         model.addAttribute("triageQueues", queueService.getWaitingTriageQueues());
         model.addAttribute("doctorQueues", queueService.getWaitingDoctorQueues());
+        model.addAttribute("currentQueues", queueService.getInExaminationQueues()); // เพิ่มบรรทัดนี้
         return "tv-display";
     }
 }

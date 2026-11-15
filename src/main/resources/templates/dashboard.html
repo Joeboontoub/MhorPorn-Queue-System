@@ -54,22 +54,75 @@
             cursor: pointer;
         }
         .btn-call:hover { background-color: #e6c200; }
+
+        /* --- ระบบจองคิวผ่านแอป --- */
+        .alert-success { background: #e6f4ea; color: #00563B; border-left: 5px solid #00a86b; padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-weight: bold; }
+        .alert-new { background: #fff8d6; color: #5c4a00; border-left: 5px solid #FFD700; padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-weight: bold; animation: pulse 1s ease-in-out 3; }
+        @keyframes pulse { 50% { background: #ffe873; } }
+        .booking-table th { background-color: #b8860b; }
+        .badge-app { display: inline-block; background: #e8f0fe; color: #1a56c4; border-radius: 10px; padding: 2px 8px; font-size: 0.8em; font-weight: bold; margin-left: 6px; }
+        .badge-near { display: inline-block; background: #fdecea; color: #a12622; border-radius: 10px; padding: 2px 8px; font-size: 0.8em; font-weight: bold; margin-left: 4px; }
+        .symptom { color: #555; font-size: 0.9em; max-width: 260px; white-space: pre-wrap; }
+        .btn-checkin { background-color: #00563B; color: white; border: none; padding: 8px 12px; font-weight: bold; border-radius: 4px; cursor: pointer; }
+        .btn-checkin:hover { background-color: #00422c; }
+        .btn-cancel { background: none; color: #dc3545; border: 1px solid #dc3545; padding: 7px 10px; border-radius: 4px; cursor: pointer; margin-left: 6px; }
+        .inline-form { display: inline; margin: 0; }
+        .section-gap { margin-top: 40px; }
     </style>
 </head>
 <body>
+	<div th:replace="navbar :: header-nav"></div>
 	<div class="header">
-	        <div style="display: flex; justify-content: flex-end; align-items: center; padding-bottom: 10px;">
-	            <span style="color: white; font-weight: bold; margin-right: 15px;">👤 พยาบาลจุดคัดกรอง</span>
-	            <form th:action="@{/logout}" method="post" style="margin: 0;">
-	                <button type="submit" style="background: none; border: 1px solid #FFD700; color: #FFD700; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: bold;">ออกจากระบบ</button>
-	            </form>
-	        </div>
 	        <h1 style="margin-top: 0;">⚕️ ระบบจัดการคิว หมอพรออนไลน์</h1>
 	        <p style="margin-bottom: 0;">แดชบอร์ดสำหรับพยาบาลจุดคัดกรอง</p>
 	    </div>
     
     <div class="container">
-        <h2 style="color: #00563B;">รายการคิวที่รอคัดกรองวันนี้</h2>
+        <div th:if="${successMsg}" class="alert-success" th:text="${successMsg}">ข้อความสำเร็จ</div>
+        <div id="new-booking-alert" class="alert-new" style="display: none;">🔔 มีผู้ป่วยจองคิวใหม่ผ่านแอป</div>
+
+        <!-- คิวที่ผู้ป่วยจองผ่านแอป และยังเดินทางมาไม่ถึง -->
+        <h2 style="color: #b8860b;">📱 จองผ่านแอป (รอผู้ป่วยมาถึง)</h2>
+        <table class="booking-table">
+            <thead>
+                <tr>
+                    <th>หมายเลขคิว</th>
+                    <th>ชื่อ - นามสกุล</th>
+                    <th>เบอร์โทร</th>
+                    <th>อาการเบื้องต้น</th>
+                    <th>เวลาที่จอง</th>
+                    <th>คิวก่อนหน้า</th>
+                    <th>จัดการ</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="b : ${bookings}">
+                    <td th:text="${b.queueNumber}" style="font-weight: bold; color: #b8860b;">Q-001</td>
+                    <td th:text="${b.patient.firstName + ' ' + b.patient.lastName}">ชื่อ นามสกุล</td>
+                    <td th:text="${b.patient.phoneNumber}">0812345678</td>
+                    <td class="symptom" th:text="${b.symptomNote != null ? b.symptomNote : '-'}">ไข้ ไอ</td>
+                    <td th:text="${#temporals.format(b.createdAt, 'HH:mm')}">09:30</td>
+                    <td style="white-space: nowrap;">
+                        <span th:text="${bookingAhead[b.id]} + ' คิว'">3 คิว</span>
+                        <span th:if="${bookingAhead[b.id] <= alertThreshold}" class="badge-near">ใกล้ถึงคิว</span>
+                    </td>
+                    <td style="white-space: nowrap;">
+                        <form th:action="@{/checkin/{id}(id=${b.id})}" method="post" class="inline-form">
+                            <button type="submit" class="btn-checkin">✔ ยืนยันมาถึง</button>
+                        </form>
+                        <form th:action="@{/cancel/{id}(id=${b.id})}" method="post" class="inline-form"
+                              onsubmit="return confirm('ยกเลิกคิวนี้ใช่ไหม?');">
+                            <button type="submit" class="btn-cancel">ยกเลิก</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(bookings)}">
+                    <td colspan="7" class="empty-msg">ยังไม่มีการจองผ่านแอป</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2 style="color: #00563B;" class="section-gap">รายการคิวที่รอคัดกรองวันนี้</h2>
 		        <a href="/register" style="display: inline-block; background-color: #FFD700; color: #00563B; padding: 10px 20px; text-decoration: none; font-weight: bold; border-radius: 4px; margin-bottom: 20px;">+ ลงทะเบียนผู้ป่วยใหม่</a>
         <table>
             <thead>
@@ -84,10 +137,13 @@
             <tbody>
                 <!-- วนลูปแสดงข้อมูลคิวที่ส่งมาจาก Controller -->
                 <tr th:each="queue : ${queues}">
-                    <td th:text="${queue.queueNumber}" style="font-weight: bold; color: #00563B;">A001</td>
+                    <td style="font-weight: bold; color: #00563B;">
+                        <span th:text="${queue.queueNumber}">A001</span>
+                        <span th:if="${queue.onlineBooking}" class="badge-app">📱 แอป</span>
+                    </td>
                     <td th:text="${queue.patient.firstName + ' ' + queue.patient.lastName}">ชื่อ นามสกุล</td>
-                    <td th:text="${queue.status}">WAITING_TRIAGE</td>
-                    <td th:text="${queue.createdAt}">เวลา</td>
+                    <td>รอคัดกรอง</td>
+                    <td th:text="${#temporals.format(queue.arrivalTime, 'HH:mm')}">เวลา</td>
 					<td>
 					    <a th:href="@{/triage/{id}(id=${queue.id})}" class="btn-call" style="text-decoration: none; display: inline-block;">เรียกคิว</a>
 					</td>
@@ -100,5 +156,25 @@
             </tbody>
         </table>
     </div>
+
+    <!-- WebSocket: รีเฟรชหน้าอัตโนมัติเมื่อคิวเปลี่ยน และแจ้งเตือนเมื่อมีการจองใหม่ผ่านแอป -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.5.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    <script>
+        if (sessionStorage.getItem('newBooking')) {
+            sessionStorage.removeItem('newBooking');
+            document.getElementById('new-booking-alert').style.display = 'block';
+        }
+        var stompClient = Stomp.over(new SockJS('/ws-queue'));
+        stompClient.debug = null;
+        stompClient.connect({}, function () {
+            stompClient.subscribe('/topic/queue-updates', function (message) {
+                if (message.body === 'NEW_BOOKING') {
+                    sessionStorage.setItem('newBooking', '1');
+                }
+                window.location.reload();
+            });
+        });
+    </script>
 </body>
 </html>

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>สถานะคิวของฉัน - หมอพรออนไลน์</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #f4f7f6; margin: 0; color: #222; }
+        .header { background-color: #00563B; color: #FFD700; padding: 18px 16px; text-align: center; border-bottom: 5px solid #FFD700; }
+        .header h1 { margin: 0; font-size: 1.3em; }
+        .container { max-width: 480px; margin: 0 auto; padding: 16px; }
+        .card { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin-bottom: 16px; text-align: center; }
+        .label { color: #777; font-size: 0.95em; }
+        .queue-number { font-size: 2.2em; font-weight: bold; color: #00563B; margin: 4px 0 12px; word-break: break-all; }
+        .status { display: inline-block; padding: 8px 16px; border-radius: 20px; font-weight: bold; background: #fff8d6; color: #5c4a00; }
+        .status.done { background: #e6f4ea; color: #00563B; }
+        .status.cancelled { background: #fdecea; color: #a12622; }
+        .status.call { background: #00a86b; color: white; animation: blink 1.2s ease-in-out infinite; }
+        @keyframes blink { 50% { opacity: 0.55; } }
+
+        /* จำนวนคิวก่อนหน้า */
+        .ahead { margin-top: 18px; }
+        .ahead-number { font-size: 3.4em; font-weight: bold; color: #00563B; line-height: 1; }
+        .ahead.near .ahead-number { color: #d97706; }
+        .ahead-label { color: #555; }
+
+        /* ขั้นตอน */
+        .steps { display: flex; justify-content: space-between; position: relative; margin: 6px 0 4px; }
+        .steps::before { content: ''; position: absolute; top: 14px; left: 10%; right: 10%; height: 3px; background: #ddd; }
+        .step { flex: 1; position: relative; font-size: 0.72em; color: #999; }
+        .dot { width: 30px; height: 30px; border-radius: 50%; background: #ddd; color: white; margin: 0 auto 6px; display: flex; align-items: center; justify-content: center; font-weight: bold; position: relative; }
+        .step.done .dot { background: #00a86b; }
+        .step.done { color: #00563B; }
+        .step.current .dot { background: #FFD700; color: #00563B; box-shadow: 0 0 0 4px #fff3b0; }
+        .step.current { color: #00563B; font-weight: bold; }
+
+        .advice { text-align: left; background: #eef6f1; border-left: 5px solid #00a86b; padding: 14px 16px; border-radius: 6px; line-height: 1.6; }
+        .advice.near { background: #fff4e0; border-left-color: #d97706; }
+
+        .alert-banner { display: none; background: #d97706; color: white; padding: 16px; border-radius: 10px; margin-bottom: 16px; text-align: center; font-weight: bold; font-size: 1.1em; animation: blink 1s ease-in-out 6; }
+        .alert-banner.called { background: #00a86b; }
+
+        .btn { width: 100%; padding: 13px; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .btn-sound { background: #FFD700; color: #00563B; border: none; }
+        .btn-sound.on { background: #e6f4ea; color: #00563B; cursor: default; }
+        .btn-cancel { background: none; color: #dc3545; border: 1px solid #dc3545; font-weight: normal; }
+        .hint { color: #777; font-size: 0.85em; margin-top: 8px; line-height: 1.5; }
+        .live { color: #00a86b; font-size: 0.85em; text-align: center; }
+        .live.offline { color: #a12622; }
+        a { color: #00563B; }
+    </style>
+</head>
+<body>
+    <div class="header"><h1>🏥 สถานะคิวของฉัน</h1></div>
+
+    <div class="container">
+        <div id="alertBanner" class="alert-banner"></div>
+
+        <div class="card">
+            <div class="label">หมายเลขคิวของคุณ</div>
+            <div class="queue-number" id="queueNumber" th:text="${status.queueNumber}">Q-20261115-001</div>
+            <div class="status" id="statusText" th:text="${status.statusText}">รอซักประวัติ</div>
+
+            <div class="ahead" id="aheadBox">
+                <div class="ahead-label">อีก</div>
+                <div class="ahead-number" id="aheadNumber" th:text="${status.queuesAhead}">3</div>
+                <div class="ahead-label">คิว จะถึงห้องตรวจ</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="steps" id="steps">
+                <div class="step"><div class="dot">1</div>จองคิว</div>
+                <div class="step"><div class="dot">2</div>คัดกรอง</div>
+                <div class="step"><div class="dot">3</div>รอพบแพทย์</div>
+                <div class="step"><div class="dot">4</div>ห้องตรวจ</div>
+                <div class="step"><div class="dot">5</div>เสร็จสิ้น</div>
+            </div>
+        </div>
+
+        <div class="card advice" id="advice" th:text="${status.advice}">คำแนะนำ</div>
+
+        <!-- เบราว์เซอร์บังคับให้ผู้ใช้กดก่อน 1 ครั้ง ถึงจะเล่นเสียงได้ -->
+        <div class="card" id="soundCard">
+            <button type="button" class="btn btn-sound" id="soundBtn">🔔 เปิดเสียงแจ้งเตือน</button>
+            <div class="hint">
+                ระบบจะส่งเสียงและสั่นเมื่อเหลือ <b th:text="${status.alertThreshold}">5</b> คิว และเมื่อถึงคิวเข้าห้องตรวจ<br>
+                กรุณาเปิดหน้านี้ค้างไว้ (ระบบจะพยายามไม่ให้หน้าจอดับ)
+            </div>
+        </div>
+
+        <div class="card" id="cancelCard" th:style="${status.canCancel} ? '' : 'display:none'">
+            <form th:action="@{/booking/status/{t}/cancel(t=${token})}" method="post"
+                  onsubmit="return confirm('ต้องการยกเลิกคิวนี้ใช่ไหม?');">
+                <button type="submit" class="btn btn-cancel">ยกเลิกคิว</button>
+            </form>
+        </div>
+
+        <p class="live" id="live">● เชื่อมต่อแล้ว · อัปเดตอัตโนมัติ</p>
+        <p style="text-align: center; font-size: 0.9em;">บันทึกลิงก์หน้านี้ไว้เพื่อกลับมาดูได้ · <a href="/booking">หน้าจองคิว</a></p>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.5.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    <script th:inline="javascript">
+        const token = /*[[${token}]]*/ 'token';
+        let status = /*[[${status}]]*/ {};
+        const alertKey = 'mhorporn-alerts-' + token;
+
+        // ---------------- แสดงผล ----------------
+        function render(s) {
+            status = s;
+            document.getElementById('queueNumber').textContent = s.queueNumber;
+
+            const st = document.getElementById('statusText');
+            st.textContent = s.statusText;
+            st.className = 'status' + (s.step === 5 ? ' done' : s.step === 0 ? ' cancelled' : s.step === 4 ? ' call' : '');
+
+            const waiting = s.step >= 1 && s.step <= 3;
+            const aheadBox = document.getElementById('aheadBox');
+            aheadBox.style.display = waiting ? '' : 'none';
+            aheadBox.className = 'ahead' + (s.near ? ' near' : '');
+            document.getElementById('aheadNumber').textContent = s.queuesAhead;
+
+            document.querySelectorAll('#steps .step').forEach(function (el, i) {
+                const n = i + 1;
+                el.className = 'step' + (s.step > n || s.step === 5 ? ' done' : s.step === n ? ' current' : '');
+            });
+
+            const advice = document.getElementById('advice');
+            advice.textContent = s.advice;
+            advice.className = 'card advice' + (s.near || s.called ? ' near' : '');
+
+            document.getElementById('cancelCard').style.display = s.canCancel ? '' : 'none';
+            document.getElementById('soundCard').style.display = (s.step >= 1 && s.step <= 4) ? '' : 'none';
+
+            checkAlerts(s);
+        }
+
+        // ---------------- แจ้งเตือน ----------------
+        function alertsDone() {
+            try { return JSON.parse(localStorage.getItem(alertKey)) || {}; } catch (e) { return {}; }
+        }
+        function markDone(kind) {
+            const d = alertsDone(); d[kind] = true;
+            try { localStorage.setItem(alertKey, JSON.stringify(d)); } catch (e) {}
+        }
+
+        // เตือนแต่ละแบบครั้งเดียว: "ใกล้ถึงคิว" และ "ถึงคิวเข้าห้องตรวจ"
+        function checkAlerts(s) {
+            const done = alertsDone();
+            if (s.called && !done.called) {
+                markDone('called');
+                fireAlert('🔔 ถึงคิวของคุณแล้ว! เชิญเข้าห้องตรวจ', true);
+            } else if (s.near && !s.called && !done.near) {
+                markDone('near');
+                fireAlert('⏰ อีก ' + s.queuesAhead + ' คิวจะถึงคุณ ' + (s.step === 1 ? 'กรุณาเดินทางมาโรงพยาบาล' : 'กรุณามารอหน้าห้องตรวจ'), false);
+            }
+        }
+
+        function fireAlert(message, called) {
+            const banner = document.getElementById('alertBanner');
+            banner.textContent = message;
+            banner.className = 'alert-banner' + (called ? ' called' : '');
+            banner.style.display = 'block';
+            banner.scrollIntoView({ behavior: 'smooth' });
+
+            playBeeps(called ? 6 : 3);
+            if (navigator.vibrate) navigator.vibrate(called ? [400, 200, 400, 200, 400, 200, 800] : [300, 150, 300, 150, 300]);
+            if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+                new Notification('หมอพรออนไลน์', { body: message });
+            }
+            flashTitle(message);
+        }
+
+        // เสียงสร้างด้วย Web Audio (ไม่ต้องมีไฟล์เสียง)
+        let audioCtx = null;
+        function playBeeps(count) {
+            if (!audioCtx || audioCtx.state !== 'running') return;
+            for (let i = 0; i < count; i++) {
+                const t = audioCtx.currentTime + i * 0.35;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.value = i % 2 === 0 ? 880 : 660;
+                gain.gain.setValueAtTime(0.0001, t);
+                gain.gain.exponentialRampToValueAtTime(0.6, t + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+                osc.connect(gain).connect(audioCtx.destination);
+                osc.start(t);
+                osc.stop(t + 0.3);
+            }
+        }
+
+        let titleTimer = null;
+        function flashTitle(message) {
+            const original = 'สถานะคิวของฉัน - หมอพรออนไลน์';
+            let on = false, n = 0;
+            clearInterval(titleTimer);
+            titleTimer = setInterval(function () {
+                document.title = (on = !on) ? '🔔 ' + message : original;
+                if (++n > 20) { clearInterval(titleTimer); document.title = original; }
+            }, 800);
+        }
+
+        // ปุ่มเปิดเสียง: ปลดล็อกเสียง ขออนุญาตแจ้งเตือน และกันหน้าจอดับ
+        let wakeLock = null;
+        async function keepScreenOn() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                    wakeLock.addEventListener('release', function () { wakeLock = null; }); // ถูกปล่อยเมื่อสลับแอป
+                }
+            } catch (e) {}
+        }
+        document.getElementById('soundBtn').addEventListener('click', async function () {
+            audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+            await audioCtx.resume();
+            playBeeps(1); // เสียงทดสอบสั้นๆ
+            if ('Notification' in window && Notification.permission === 'default') {
+                try { await Notification.requestPermission(); } catch (e) {}
+            }
+            keepScreenOn();
+            this.textContent = '✅ เปิดเสียงแจ้งเตือนแล้ว';
+            this.classList.add('on');
+        });
+
+        // ---------------- อัปเดตข้อมูล ----------------
+        function refresh() {
+            fetch('/booking/api/status/' + token, { cache: 'no-store' })
+                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                .then(render)
+                .catch(function () {});
+        }
+
+        const live = document.getElementById('live');
+        function connect() {
+            const client = Stomp.over(new SockJS('/ws-queue'));
+            client.debug = null;
+            client.connect({}, function () {
+                live.textContent = '● เชื่อมต่อแล้ว · อัปเดตอัตโนมัติ';
+                live.className = 'live';
+                refresh();
+                client.subscribe('/topic/queue-updates', refresh);
+            }, function () {
+                live.textContent = '● การเชื่อมต่อขาด กำลังเชื่อมต่อใหม่...';
+                live.className = 'live offline';
+                setTimeout(connect, 5000);
+            });
+        }
+        connect();
+
+        setInterval(refresh, 20000); // สำรอง เผื่อ WebSocket หลุดบนมือถือ
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) {
+                refresh();
+                if (audioCtx && wakeLock === null) keepScreenOn();
+            }
+        });
+
+        render(status);
+    </script>
+</body>
+</html>

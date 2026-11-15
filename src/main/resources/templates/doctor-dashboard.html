@@ -23,13 +23,8 @@
     </style>
 </head>
 <body>
+	<div th:replace="navbar :: header-nav"></div>
 	<div class="header">
-	        <div style="display: flex; justify-content: flex-end; align-items: center; padding-bottom: 10px;">
-	            <span style="color: white; font-weight: bold; margin-right: 15px;">👨‍⚕️ แพทย์เวร</span>
-	            <form th:action="@{/logout}" method="post" style="margin: 0;">
-	                <button type="submit" style="background: none; border: 1px solid #FFD700; color: #FFD700; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: bold;">ออกจากระบบ</button>
-	            </form>
-	        </div>
 	        <h1 style="margin-top: 0;">👨‍⚕️ ห้องตรวจแพทย์ หมอพรออนไลน์</h1>
 	        <p style="margin-bottom: 0;">รายชื่อผู้ป่วยที่รอเข้ารับการตรวจ</p>
 	    </div>

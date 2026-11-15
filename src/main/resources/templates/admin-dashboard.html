@@ -16,14 +16,8 @@
     </style>
 </head>
 <body>
+	<div th:replace="navbar :: header-nav"></div>
     <div class="header">
-        <!-- แก้บั๊ก UI: ใช้ Flexbox จัดการปุ่มออกจากระบบไม่ให้ทับกับข้อความหลัก -->
-        <div style="display: flex; justify-content: flex-end; align-items: center; padding-bottom: 10px;">
-            <span style="font-weight: bold; margin-right: 15px;">📊 ผู้บริหาร / ผู้อำนวยการ</span>
-            <form th:action="@{/logout}" method="post" style="margin: 0;">
-                <button type="submit" style="background: none; border: 1px solid white; color: white; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: bold;">ออกจากระบบ</button>
-            </form>
-        </div>
         <h1 style="margin:0;">📊 ศูนย์ควบคุมข้อมูล หมอพรออนไลน์</h1>
         <p style="margin:5px 0 0 0; color:#aaa;">(Executive Analytics Dashboard)</p>
     </div>
