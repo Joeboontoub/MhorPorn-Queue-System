@@ -1,6 +1,5 @@
 package com.example.MhorPorn.controller;
 
-import com.example.MhorPorn.entity.QueueRecord;
 import com.example.MhorPorn.service.AdminService;
 import com.example.MhorPorn.service.QueueService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,9 +21,12 @@ public class ApiQueueController {
     private AdminService adminService;
 
     // 1. API สำหรับดึงรายชื่อคิวที่กำลังรอพบแพทย์ (ให้คนไข้เปิดดูผ่านแอปมือถือจากที่บ้านได้)
+    // ส่งเฉพาะเลขคิวและสถานะ (เดิมส่ง entity ทั้งก้อน ทำให้เลขบัตรประชาชน ชื่อ เบอร์โทร และประวัติแพ้ยาของผู้ป่วยหลุดออกไปให้ใครก็เปิดดูได้)
     @GetMapping("/queues/waiting")
-    public List<QueueRecord> getWaitingDoctorQueues() {
-        return queueService.getWaitingDoctorQueues();
+    public List<Map<String, String>> getWaitingDoctorQueues() {
+        return queueService.getWaitingDoctorQueues().stream()
+                .map(q -> Map.of("queueNumber", q.getQueueNumber(), "status", q.getStatus().name()))
+                .toList();
     }
 
     // 2. API สำหรับดึงสถิติของโรงพยาบาล (ให้ผู้อำนวยการเปิดดู Dashboard ผ่านแอปมือถือ)
