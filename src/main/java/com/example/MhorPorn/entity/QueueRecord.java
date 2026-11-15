@@ -57,6 +57,42 @@ public class QueueRecord {
     @Column(name = "access_token", length = 36, unique = true)
     private String accessToken;
 
+    // --- แจ้งเตือนผ่านแอปมือถือ (Firebase Cloud Messaging) ---
+
+    @JsonIgnore
+    @Column(name = "fcm_token", length = 512)
+    private String fcmToken; // รหัสเครื่องมือถือที่ใช้ส่งแจ้งเตือน (แอปส่งมาให้ตอนจอง)
+
+    @Column(name = "notified_near")
+    private Boolean notifiedNear; // ส่งแจ้งเตือน "ใกล้ถึงคิว" ไปแล้วหรือยัง (กันส่งซ้ำ)
+
+    @Column(name = "notified_called")
+    private Boolean notifiedCalled; // ส่งแจ้งเตือน "ถึงคิวเข้าห้องตรวจ" ไปแล้วหรือยัง
+
+    public String getFcmToken() {
+        return fcmToken;
+    }
+
+    public void setFcmToken(String fcmToken) {
+        this.fcmToken = fcmToken;
+    }
+
+    public boolean isNotifiedNear() {
+        return Boolean.TRUE.equals(notifiedNear);
+    }
+
+    public void setNotifiedNear(boolean notifiedNear) {
+        this.notifiedNear = notifiedNear;
+    }
+
+    public boolean isNotifiedCalled() {
+        return Boolean.TRUE.equals(notifiedCalled);
+    }
+
+    public void setNotifiedCalled(boolean notifiedCalled) {
+        this.notifiedCalled = notifiedCalled;
+    }
+
     // ฟังก์ชันทำงานอัตโนมัติก่อนบันทึกคิวใหม่ลงฐานข้อมูล
     @PrePersist
     protected void onCreate() {

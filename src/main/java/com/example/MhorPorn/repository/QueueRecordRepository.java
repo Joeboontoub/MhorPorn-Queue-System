@@ -25,6 +25,9 @@ public interface QueueRecordRepository extends JpaRepository<QueueRecord, Long> 
     // หาคิวจากรหัสลับในลิงก์หน้าสถานะคิวของผู้ป่วย
     Optional<QueueRecord> findByAccessToken(String accessToken);
 
+    // คิวที่ยังไม่จบและมีแอปมือถือลงทะเบียนรับแจ้งเตือนไว้
+    List<QueueRecord> findByStatusInAndFcmTokenIsNotNull(Collection<QueueStatus> statuses);
+
     // หาคิวล่าสุดที่ยังไม่จบของผู้ป่วยคนนี้ ตั้งแต่เวลาที่กำหนด (กันจองซ้ำในวันเดียวกัน)
     Optional<QueueRecord> findFirstByPatientIdAndStatusInAndCreatedAtAfterOrderByIdDesc(
             Long patientId, Collection<QueueStatus> statuses, LocalDateTime after);

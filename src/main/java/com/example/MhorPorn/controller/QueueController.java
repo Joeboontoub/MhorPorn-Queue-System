@@ -21,7 +21,7 @@ import java.util.List;
 public class QueueController {
 	
 	@Autowired
-    private org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
+    private com.example.MhorPorn.service.QueueEventPublisher events; // แจ้งหน้าจอทั้งหมด + ส่งแจ้งเตือนแอปมือถือ เมื่อคิวเปลี่ยน
     @Autowired
     private QueueService queueService;
     @Autowired
@@ -54,7 +54,7 @@ public class QueueController {
     @PostMapping("/checkin/{id}")
     public String checkInBooking(@PathVariable("id") Long id, org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
         QueueRecord queue = queueService.checkIn(id);
-        messagingTemplate.convertAndSend("/topic/queue-updates", "UPDATE");
+        events.queueChanged();
         redirectAttributes.addFlashAttribute("successMsg", "✅ ยืนยันผู้ป่วยคิว " + queue.getQueueNumber() + " มาถึงแล้ว เข้าคิวรอคัดกรอง");
         return "redirect:/";
     }
@@ -64,7 +64,7 @@ public class QueueController {
     public String cancelQueue(@PathVariable("id") Long id, org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
         QueueRecord queue = queueRepository.findById(id).orElseThrow();
         if (queueService.cancel(queue)) {
-            messagingTemplate.convertAndSend("/topic/queue-updates", "UPDATE");
+            events.queueChanged();
             redirectAttributes.addFlashAttribute("successMsg", "ยกเลิกคิว " + queue.getQueueNumber() + " แล้ว");
         }
         return "redirect:/";
@@ -88,7 +88,7 @@ public class QueueController {
             queueService.generateQueue(savedPatient);
             redirectAttributes.addFlashAttribute("successMsg", "✅ ลงทะเบียนผู้ป่วยและออกหมายเลขคิวสำเร็จ!");
         }
-        messagingTemplate.convertAndSend("/topic/queue-updates", "UPDATE");
+        events.queueChanged();
         return "redirect:/";
     }
 
@@ -108,7 +108,7 @@ public class QueueController {
     public String saveTriage(@PathVariable("id") Long id, @ModelAttribute TriageRecord triage, org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
         triageService.saveTriageAndUpdateQueue(triage, id);
         redirectAttributes.addFlashAttribute("successMsg", "✅ บันทึกสัญญาณชีพและส่งผู้ป่วยเข้าห้องตรวจสำเร็จ!");
-        messagingTemplate.convertAndSend("/topic/queue-updates", "UPDATE");
+        events.queueChanged();
         return "redirect:/"; 
     }
     
@@ -139,7 +139,7 @@ public class QueueController {
         queueRepository.save(queue);
         
         // ส่งสัญญาณ WebSocket อัปเดตหน้าจอ TV และมือถือทันที
-        messagingTemplate.convertAndSend("/topic/queue-updates", "UPDATE");
+        events.queueChanged();
         
         redirectAttributes.addFlashAttribute("successMsg", "✅ เรียกคิว " + queue.getQueueNumber() + " เข้าห้องตรวจเรียบร้อยแล้ว");
         return "redirect:/doctor"; 
@@ -152,7 +152,7 @@ public class QueueController {
         queue.setStatus(com.example.MhorPorn.entity.QueueStatus.COMPLETED);
         queueRepository.save(queue);
         
-        messagingTemplate.convertAndSend("/topic/queue-updates", "UPDATE");
+        events.queueChanged();
         
         redirectAttributes.addFlashAttribute("successMsg", "✅ ตรวจคิว " + queue.getQueueNumber() + " เสร็จสิ้น");
         return "redirect:/doctor"; 
