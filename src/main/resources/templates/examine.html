@@ -54,8 +54,8 @@
             <p th:text="${triage.symptoms}" style="font-size: 1.1em; line-height: 1.5; color: #333;">ผู้ป่วยมีอาการ...</p>
         </div>
 
-        <!-- ปุ่มสำหรับบันทึกการตรวจเสร็จสิ้น -->
-        <form th:action="@{/examine/{id}(id=${queue.id})}" method="post">
+        <!-- ปุ่มสำหรับบันทึกการตรวจเสร็จสิ้น (ส่งไป /finish ไม่ใช่ /examine ซึ่งใช้เรียกผู้ป่วยเข้าห้อง) -->
+        <form th:action="@{/finish/{id}(id=${queue.id})}" method="post">
             <button type="submit" class="btn-finish">✔️ ตรวจเสร็จสิ้น / ส่งตัวรับยา</button>
             <a href="/doctor" style="display: block; text-align: center; margin-top: 20px; color: #666; text-decoration: none;">← กลับหน้าแดชบอร์ด (ยังไม่เสร็จสิ้น)</a>
         </form>

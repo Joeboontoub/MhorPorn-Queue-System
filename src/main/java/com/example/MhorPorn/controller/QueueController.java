@@ -117,6 +117,7 @@ public class QueueController {
     public String showDoctorDashboard(Model model) {
         List<QueueRecord> doctorQueues = queueService.getWaitingDoctorQueues();
         model.addAttribute("queues", doctorQueues);
+        model.addAttribute("examQueues", queueService.getInExaminationQueues()); // เรียกเข้าห้องแล้ว รอกดตรวจเสร็จ
         return "doctor-dashboard";
     }
  // เปิดหน้าห้องตรวจของแพทย์ เพื่อดูประวัติและข้อมูลคัดกรอง
@@ -130,7 +131,7 @@ public class QueueController {
         return "examine";
     }
 
-    // เมื่อแพทย์กดปุ่ม "ตรวจเสร็จสิ้น/รับยา"
+    // เมื่อแพทย์กดปุ่ม "📢 เรียกเข้าห้องตรวจ" (จบการตรวจใช้ /finish/{id})
     @PostMapping("/examine/{id}")
     public String startExamination(@PathVariable("id") Long id, org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes) {
         // เปลี่ยนสถานะคิวที่ถูกเรียกให้เป็น "กำลังตรวจในห้อง"
@@ -142,7 +143,7 @@ public class QueueController {
         events.queueChanged();
         
         redirectAttributes.addFlashAttribute("successMsg", "✅ เรียกคิว " + queue.getQueueNumber() + " เข้าห้องตรวจเรียบร้อยแล้ว");
-        return "redirect:/doctor"; 
+        return "redirect:/examine/" + id; // เปิดหน้าห้องตรวจของผู้ป่วยคนนี้ต่อเลย
     }
 
     // เพิ่มฟังก์ชันกด "ตรวจเสร็จสิ้น" สำหรับหมอเมื่อตรวจคนไข้คนนั้นเสร็จแล้ว

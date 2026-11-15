@@ -55,7 +55,7 @@ public class PushNotificationService {
                     ? FirebaseApp.initializeApp(options)
                     : FirebaseApp.getInstance();
             messaging = FirebaseMessaging.getInstance(app);
-            log.info("Push notifications enabled (Firebase project: {})", app.getOptions().getProjectId());
+            log.info("Push notifications enabled (key file: {})", path.getFileName());
         } catch (Exception e) {
             log.error("Push notifications disabled: cannot read Firebase key file", e);
         }
@@ -88,6 +88,7 @@ public class PushNotificationService {
                 .build();
         try {
             messaging.send(message);
+            log.info("Push sent: {} - {}", title, body);
             return true;
         } catch (FirebaseMessagingException e) {
             if (e.getMessagingErrorCode() == MessagingErrorCode.UNREGISTERED

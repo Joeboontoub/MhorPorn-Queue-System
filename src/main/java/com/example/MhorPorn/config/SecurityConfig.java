@@ -8,6 +8,8 @@ import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -56,22 +58,18 @@ public class SecurityConfig {
     }
 
     // จำลองฐานข้อมูลพนักงาน (In-Memory) เพื่อความรวดเร็วในการทดสอบ
+    // เข้ารหัสรหัสผ่านด้วย BCrypt (ไม่เก็บรหัสผ่านแบบอ่านออก)
     @Bean
-    public UserDetailsService userDetailsService() {
-        UserDetails nurse = User.withDefaultPasswordEncoder()
-            .username("nurse")
-            .password("1234")
-            .roles("NURSE")
-            .build();
+    public PasswordEncoder passwordEncoder() {
+        return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+    }
 
-        UserDetails doctor = User.withDefaultPasswordEncoder()
-            .username("doctor")
-            .password("1234")
-            .roles("DOCTOR")
-            .build();
-
-        UserDetails admin = User.withDefaultPasswordEncoder()
-            .username("admin").password("1234").roles("ADMIN").build();
-           return new InMemoryUserDetailsManager(nurse, doctor, admin); 
+    // บัญชีสาธิต (รหัส 1234) สำหรับทดสอบระบบ ใช้งานจริงควรย้ายไปเก็บในฐานข้อมูล
+    @Bean
+    public UserDetailsService userDetailsService(PasswordEncoder encoder) {
+        UserDetails nurse = User.withUsername("nurse").password(encoder.encode("1234")).roles("NURSE").build();
+        UserDetails doctor = User.withUsername("doctor").password(encoder.encode("1234")).roles("DOCTOR").build();
+        UserDetails admin = User.withUsername("admin").password(encoder.encode("1234")).roles("ADMIN").build();
+        return new InMemoryUserDetailsManager(nurse, doctor, admin);
     }
 }
