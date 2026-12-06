@@ -1,0 +1,40 @@
+name: แจ้งปัญหา / Bug report
+description: ระบบทำงานผิด / Something is broken
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ⚠️ **ห้ามใส่ข้อมูลผู้ป่วยจริง** (ชื่อ เลขบัตรประชาชน เบอร์โทร อาการ) ใช้ข้อมูลทดสอบเท่านั้น
+        ⚠️ **Never include real patient data** (names, ID numbers, phone numbers, symptoms). Use test data only.
+  - type: dropdown
+    id: area
+    attributes:
+      label: ส่วนไหน / Area
+      options:
+        - ผู้ป่วยจองคิว / Patient booking (/booking)
+        - พยาบาล คัดกรอง / Nurse, triage
+        - แพทย์ / Doctor
+        - จอ TV / TV display
+        - แดชบอร์ดผู้บริหาร / Admin dashboard
+        - API ของแอป / App API (/api/v1)
+        - แจ้งเตือน / Push notifications
+        - อื่น ๆ / Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: เกิดอะไรขึ้น และควรเป็นอย่างไร / What happened, and what should happen
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: ทำอย่างไรจึงเกิด / Steps to reproduce
+  - type: textarea
+    id: logs
+    attributes:
+      label: log หรือภาพหน้าจอ / Logs or screenshots
+      description: ลบรหัสผ่านและข้อมูลส่วนตัวก่อนแนบ / Remove passwords and personal data first
+      render: text

@@ -11,10 +11,16 @@
   <img src="https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white" alt="MySQL">
   <img src="https://img.shields.io/badge/WebSocket-STOMP-555" alt="WebSocket">
   <img src="https://img.shields.io/badge/Firebase-Cloud%20Messaging-FFCA28?logo=firebase&logoColor=black" alt="FCM">
+  <a href="https://github.com/Joeboontoub/MhorPorn-Queue-System/actions/workflows/ci.yml"><img src="https://github.com/Joeboontoub/MhorPorn-Queue-System/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/Joeboontoub/MhorPorn-Queue-App"><b>📱 แอป Android / Android app</b></a>
+  &nbsp;·&nbsp;
+  <a href="CONTRIBUTING.md">🤝 Contributing</a>
+  &nbsp;·&nbsp;
+  <a href="SECURITY.md">🔒 Security</a>
   &nbsp;·&nbsp;
   <a href="#english">English ↓</a>
 </p>
@@ -115,6 +121,13 @@ flowchart LR
 - เรียงคิวพบแพทย์ตามระดับความเร่งด่วน (Triage)
 - ประมาณเวลารอเป็นนาทีจากสถิติการตรวจจริง
 - Deploy บนเซิร์ฟเวอร์ HTTPS
+- เปิด CSRF สำหรับหน้าเว็บของพนักงาน (ดู [SECURITY.md](SECURITY.md))
+
+### เทคโนโลยีที่ใช้
+Java 21 · Spring Boot 3 (Web, Data JPA, Security, WebSocket/STOMP) · Thymeleaf · MySQL 8 · Firebase Admin SDK (FCM) · Maven
+
+### สัญญาอนุญาต
+[MIT](LICENSE) ถ้าอยากร่วมพัฒนา อ่าน [CONTRIBUTING.md](CONTRIBUTING.md) และแจ้งช่องโหว่ตาม [SECURITY.md](SECURITY.md)
 
 ---
 
@@ -177,6 +190,10 @@ Demo accounts: `nurse` / `doctor` / `admin`, password `1234`. Public pages: `/bo
 - Order the doctor queue by triage level
 - Estimated waiting time in minutes from real exam durations
 - Deploy behind HTTPS
+- CSRF protection for the staff pages (see [SECURITY.md](SECURITY.md))
 
 ### Tech stack
 Java 21 · Spring Boot 3 (Web, Data JPA, Security, WebSocket/STOMP) · Thymeleaf · MySQL 8 · Firebase Admin SDK (FCM) · Maven
+
+### License
+[MIT](LICENSE). To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md); to report a vulnerability, see [SECURITY.md](SECURITY.md).
