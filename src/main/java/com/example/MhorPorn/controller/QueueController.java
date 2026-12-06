@@ -36,6 +36,15 @@ public class QueueController {
     @org.springframework.beans.factory.annotation.Value("${mhorporn.alert-threshold:5}")
     private int alertThreshold;
 
+    // Never let a request choose the database id or the linked records of a bound entity.
+    // Spring also binds URI variables, so POST /triage/{id} put the QUEUE id into TriageRecord.id,
+    // and Hibernate 7 (Spring Boot 4) then rejects the save as an update of a missing row.
+    // The same rule keeps a crafted "id" form field out of the Patient bound on POST /register.
+    @org.springframework.web.bind.annotation.InitBinder
+    void protectIds(org.springframework.web.bind.WebDataBinder binder) {
+        binder.setDisallowedFields("id", "queueRecord", "queueRecord.*", "createdAt");
+    }
+
     @GetMapping("/")
     public String showDashboard(Model model) {
         List<QueueRecord> waitingQueues = queueService.getWaitingTriageQueues();
