@@ -8,7 +8,7 @@ Humans: start with [CONTRIBUTING.md](CONTRIBUTING.md), which covers the same gro
 MhorPorn Queue System (หมอพรออนไลน์): a hospital queue server. Patients book from home (web page or the Android app
 [MhorPorn-Queue-App](https://github.com/Joeboontoub/MhorPorn-Queue-App)), nurses triage, doctors call patients in,
 and a TV display shows the queue. Live updates over WebSocket (STOMP), push alerts via Firebase Cloud Messaging.
-Stack: Java 21, Spring Boot 3 (Web, Data JPA, Security, WebSocket), Thymeleaf, MySQL 8, Firebase Admin SDK, Maven.
+Stack: Java 21, Spring Boot 4 (Web, Data JPA, Security, WebSocket), Thymeleaf, MySQL 8, Firebase Admin SDK, Maven.
 
 ## Commands
 

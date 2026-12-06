@@ -7,7 +7,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Java-21-007396?logo=openjdk" alt="Java 21">
-  <img src="https://img.shields.io/badge/Spring%20Boot-3.2-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot">
+  <img src="https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot">
   <img src="https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white" alt="MySQL">
   <img src="https://img.shields.io/badge/WebSocket-STOMP-555" alt="WebSocket">
   <img src="https://img.shields.io/badge/Firebase-Cloud%20Messaging-FFCA28?logo=firebase&logoColor=black" alt="FCM">
@@ -124,7 +124,7 @@ flowchart LR
 - เปิด CSRF สำหรับหน้าเว็บของพนักงาน (ดู [SECURITY.md](SECURITY.md))
 
 ### เทคโนโลยีที่ใช้
-Java 21 · Spring Boot 3 (Web, Data JPA, Security, WebSocket/STOMP) · Thymeleaf · MySQL 8 · Firebase Admin SDK (FCM) · Maven
+Java 21 · Spring Boot 4 (Web, Data JPA, Security, WebSocket/STOMP) · Thymeleaf · MySQL 8 · Firebase Admin SDK (FCM) · Maven
 
 ### สัญญาอนุญาต
 [MIT](LICENSE) ถ้าอยากร่วมพัฒนา อ่าน [CONTRIBUTING.md](CONTRIBUTING.md) และแจ้งช่องโหว่ตาม [SECURITY.md](SECURITY.md)
@@ -193,7 +193,7 @@ Demo accounts: `nurse` / `doctor` / `admin`, password `1234`. Public pages: `/bo
 - CSRF protection for the staff pages (see [SECURITY.md](SECURITY.md))
 
 ### Tech stack
-Java 21 · Spring Boot 3 (Web, Data JPA, Security, WebSocket/STOMP) · Thymeleaf · MySQL 8 · Firebase Admin SDK (FCM) · Maven
+Java 21 · Spring Boot 4 (Web, Data JPA, Security, WebSocket/STOMP) · Thymeleaf · MySQL 8 · Firebase Admin SDK (FCM) · Maven
 
 ### License
 [MIT](LICENSE). To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md); to report a vulnerability, see [SECURITY.md](SECURITY.md).
