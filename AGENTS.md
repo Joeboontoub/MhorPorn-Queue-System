@@ -53,6 +53,12 @@ packages the server and checks the docs. For behaviour changes, run the server a
 6. **Do not weaken the repository protection.** Keep CI least-privilege (`permissions: contents: read`), without
    secrets or deploy steps, keep actions pinned to full commit SHAs, and do not remove the `check-build` job,
    which the `main` ruleset requires. Why: the repository is public.
+7. **Ask the maintainer before anything hard to undo or visible to others**: dropping or changing a database
+   (including `mhorporn_db` with `ddl-auto=update`), deploying, pushing, force-pushing, deleting files or branches,
+   and merging pull requests. Back up a database before running a new version against it.
+   Explain what will happen and wait for a yes; approval for one action does not cover the next.
+   Why: patient data cannot be recovered once it is changed or deleted, and a force push or a deleted branch can
+   lose work that no new commit brings back.
 
 ## Workflow
 
