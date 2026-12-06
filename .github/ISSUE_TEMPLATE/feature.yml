@@ -1,0 +1,15 @@
+name: ขอฟีเจอร์ / Feature request
+description: เสนอสิ่งที่อยากให้ระบบทำได้ / Suggest something the system should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: ปัญหาหรือความต้องการ / Problem or need
+      description: ใครได้ประโยชน์ (ผู้ป่วย พยาบาล แพทย์ ผู้บริหาร) / Who benefits (patients, nurses, doctors, admins)
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: ไอเดีย / Proposed solution

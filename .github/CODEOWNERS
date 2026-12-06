@@ -1,0 +1,7 @@
+# Every change needs the owner's review once required reviews are turned on.
+# Security-sensitive paths are listed separately so they stand out.
+*                                   @Joeboontoub
+/src/main/java/com/example/MhorPorn/config/   @Joeboontoub
+/src/main/resources/application.properties    @Joeboontoub
+/pom.xml                            @Joeboontoub
+/.github/                           @Joeboontoub
